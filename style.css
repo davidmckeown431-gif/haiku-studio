@@ -74,3 +74,33 @@ main{margin-top:clamp(18px,calc(30svh - 186px),196px)}
 #copyDraft{color:var(--soft)}
 #fresh{border-radius:24px;padding:0 18px;background:var(--accent);color:var(--paper)}
 @media(max-width:650px){main{margin-top:clamp(14px,calc(10svh - 46px),55px)}.modes{margin-bottom:12px}.sketching .pager{margin-bottom:10px}}
+
+/* Daily readings */
+.reading :is(#compose,#library),.reading nav:before{display:none}
+.reading #art{opacity:.15}
+.reading main{margin-top:clamp(18px,4svh,50px);max-width:510px}
+#reader{padding-bottom:20px}
+#intro{text-align:center;max-width:330px;margin:9svh auto 6svh}
+#intro h2{font-size:31px}
+#intro p:last-of-type,#intro small,#notice{font-size:13px;color:var(--soft)}
+#intro label{display:inline-block;cursor:pointer;background:var(--accent);color:var(--paper);padding:14px 24px;border-radius:25px;margin:16px auto 4px}
+#intro:focus-within label{outline:2px solid var(--red);outline-offset:4px}
+#pack{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.calendar,.tools{display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
+.calendar button{font:28px Georgia}
+.calendar button:disabled{opacity:.2}
+.calendar h2{font:italic 22px Georgia;margin:0;color:var(--ink)}
+.tools{justify-content:center;gap:20px;font-size:13px}
+.tools [aria-pressed=true]{color:var(--accent);text-decoration:underline;text-underline-offset:6px}
+#verses article{position:relative;padding:clamp(24px,4svh,46px) 0 15px;border-top:1px solid var(--line)}
+#verses blockquote,.original{font:clamp(20px,4.8vw,25px)/1.55 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 19px}
+.byline{font:italic 18px Georgia,serif;color:var(--accent);padding-right:44px}
+.credit,details,.mark{color:var(--soft);font-size:13px;line-height:1.55}
+.credit{margin:4px 42px 0 0}
+.mark{right:-9px;float:right;position:relative;margin-top:-10px}
+.mark[aria-pressed=true] svg{fill:var(--red);color:var(--red)}
+summary{cursor:pointer;line-height:44px;width:fit-content}
+.original{font-size:18px;margin:10px 0}
+details a{color:var(--accent);text-underline-offset:3px}
+#notice{text-align:center;color:var(--red)}
+#notice:empty{display:none}

@@ -12,10 +12,28 @@
 <header><h1><svg viewBox="0 0 50 50" width="44" fill="currentColor"><path d="M38 10C17 -4 -1 23 12 37C25 52 49 34 40 17Q38 12 32 9Q49 16 43 33Q49 23 42 14C60 38 26 60 9 43C-12 21 14 -10 38 10M12 10Q22 0 36 7Q20 -2 12 10"/><circle cx="39" cy="38" r="5" fill="#b84c35"/></svg>Haiku Studio</h1>
 <nav><button id="compose" aria-label="New poem" title="New poem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12h10M12 7v10"/></svg></button><button id="library" aria-label="Library"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><span>Library</span></button><button id="theme" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2A9 9 0 1 0 20.8 14Z"/></svg></button></nav></header>
 <main>
-<div class="modes" role="group" aria-label="Writing mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button></div>
+<div class="modes" role="group" aria-label="Studio mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button><button id="readMode" aria-pressed="false">Read</button></div>
+<div id="editor">
 <div class="pager"><button id="prev" aria-label="Previous sketch">‹</button><span id="position"></span><button id="next" aria-label="Next sketch">›</button></div>
 <div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="false" autocorrect="off"><button id="date">+ Add date</button></div>
 <section id="lines"></section>
 <footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
-<div id="status" role="status"></div><div id="offline" role="status"></div></main>
-<dialog></dialog><script src="english.js"></script><script src="count.js"></script><script src="app.js"></script><script src="art.js"></script><script src="offline.js"></script></body></html>
+<div id="status" role="status"></div></div>
+<section id="reader" hidden aria-label="Daily readings">
+<div id="intro">
+<h2>Thirty days of poetry</h2>
+<p>Each morning brings two poems, one translated from Japanese and one written in English.</p>
+<label for="pack">Choose collection</label>
+<input id="pack" type="file" accept=".json,application/json">
+<p>Select Thirty-days.json from your files once. The poems stay on this device for offline reading.</p>
+<small>For readers in the UK and US</small>
+</div>
+<div id="book" hidden>
+<div class="calendar"><button id="earlier" aria-label="Previous day">‹</button><h2 id="when" aria-live="polite"></h2><button id="later" aria-label="Next day">›</button></div>
+<div class="tools"><button id="today">Today</button><button id="stars">Favourites</button></div>
+<div id="verses"></div>
+</div>
+<p id="notice" role="status"></p>
+</section>
+<div id="offline" role="status"></div></main>
+<dialog></dialog><script src="english.js"></script><script src="count.js"></script><script src="app.js"></script><script src="art.js"></script><script src="readings.js"></script><script src="offline.js"></script></body></html>
