@@ -172,12 +172,14 @@
  async function start(){
   const fragment=location.hash
   const invited=fragment.startsWith('#read=')
-  if(invited)$('readMode').click()
+  const landing=location.pathname.endsWith('/read.html')
+  if(invited||landing)$('readMode').click()
   try{
    const raw=localStorage.getItem(key)
    if(raw)await open(raw,false)
   }catch{invalid()}
   if(invited)await unlock(fragment)
+  else if(landing&&!collection)$('notice').textContent='The private part of the link is missing. Copy the full link from the message and paste it above.'
  }
  window.addEventListener('hashchange',()=>{
   if(location.hash.startsWith('#read=')){

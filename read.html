@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Haiku Studio</title>
+<meta name="theme-color" content="#f8f5ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Haiku Studio">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{--paper:#f8f5ec;--ink:#272e2a;--soft:#736f65;--line:#ccc9bc;--accent:#415b50;--red:#b54d33;margin:0;background:var(--paper);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body.dark{color-scheme:dark;--paper:#1e2525;--ink:#eee9dc;--soft:#bab6a9;--line:#505752;--accent:#a7c0ad;--red:#ee9075}
+#art{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+header,nav,h1,button,.meta,.row,footer{display:flex;align-items:center}
+header,.meta{justify-content:space-between}
+header{padding:clamp(20px,5vh,58px) 5% 0}
+h1{font:normal 26px Georgia,serif;letter-spacing:-1px;gap:12px;margin:0}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:0}
+button{cursor:pointer;justify-content:center;gap:9px;min-height:44px;min-width:44px}
+button svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+nav{gap:24px}nav:before{content:'';order:1;height:20px;border-left:1px solid var(--line)}#theme{order:2}
+main{width:min(580px,88%);margin:clamp(44px,calc(30svh - 122px),260px) auto 0}
+.meta{margin-bottom:22px;color:var(--soft)}
+#heading{font:italic 22px Georgia,serif;width:60%}
+#date{font-size:14px}
+input::placeholder{color:var(--soft);opacity:.78}
+input:focus{outline:none}
+.row{height:clamp(74px,10.5svh,104px);border-bottom:1px solid var(--line);gap:10px}
+.row:focus-within{border-color:var(--accent)}
+.row input{flex:1;font:clamp(23px,3.5vw,32px) Georgia,serif;letter-spacing:-.55px;caret-color:var(--red)}
+.row button{font:18px Georgia;color:var(--soft);gap:10px;min-width:62px}
+.row i{height:16px;width:1px;background:currentColor;transform:rotate(22deg);opacity:.55}
+.row b{font-weight:normal;color:var(--ink)}
+.row .ok b{color:var(--accent);font-weight:bold}.row .over b{color:var(--red)}
+footer{gap:12px;margin-top:38px}
+#export{margin-right:auto;justify-content:start}
+#save,#finish{border:1px solid var(--line);border-radius:24px;padding:0 24px}
+#finish{background:var(--accent);color:var(--paper);border-color:transparent}
+button:disabled{opacity:.65;cursor:default}button:enabled:hover{color:var(--red)}#finish:enabled:hover{opacity:.9;color:var(--paper)}
+#status{font-size:13px;color:var(--soft);text-align:right;margin-top:14px;min-height:20px}
+@media(max-width:650px){h1{font-size:22px;gap:7px}h1 svg{width:35px}nav{gap:4px}nav:before,nav span{display:none}#save,#finish{padding:0 16px}main{margin-top:10svh}.meta{margin-bottom:10px}footer{margin-top:28px}.row button{font-size:16px;gap:8px}}
+.manual b{text-decoration:underline dotted;text-underline-offset:5px}
+.row .ok:before{content:"✓";font:14px system-ui;color:var(--accent)}
+#heading:focus{box-shadow:0 1px var(--line)}
+dialog{width:min(420px,92vw);border:0;border-radius:18px;box-shadow:0 14px 60px #16191122;background:var(--paper);color:var(--ink);padding:30px;max-height:80svh}
+dialog::backdrop{background:#1d221e42;backdrop-filter:blur(5px)}
+.close{position:absolute;right:12px;top:12px;font-size:25px}
+h2{font:26px Georgia;margin:0 0 20px}
+p,#items{line-height:1.6;color:var(--soft)}
+.step,.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px}
+.step{justify-content:center;gap:25px;font:26px Georgia}
+.step button,.actions button:last-child,#new{border:1px solid var(--line);border-radius:24px}
+.actions button:last-child,#new{padding:0 19px;background:var(--accent);color:var(--paper)}
+#day{font-size:18px;border-bottom:1px solid var(--line);padding:10px}
+#items{margin-top:22px}
+#items button,.option{width:100%;justify-content:space-between;border-top:1px solid var(--line);padding:16px 0;text-align:left}
+#items span{font:20px Georgia;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#items small{flex:none}
+dialog canvas{width:100%;max-height:42svh;object-fit:contain;margin-bottom:15px}
+.row input{width:0}
+.row .ok{position:relative}
+.row .ok:before{position:absolute;right:100%;margin-right:2px}
+.row:has(.ok) input{margin-right:12px}
+@media(max-width:360px){footer{gap:7px}#save,#finish{padding:0 12px}}
+header{padding-top:max(env(safe-area-inset-top),clamp(20px,5vh,58px));padding-inline:max(5%,env(safe-area-inset-left),env(safe-area-inset-right))}
+main{padding-bottom:env(safe-area-inset-bottom)}
+#offline{font-size:12px;text-align:center;color:var(--soft);margin:4px auto 0;width:fit-content;background:var(--paper);border-radius:12px;padding:3px 9px}
+#offline:empty{display:none}
+@media(max-height:540px){main{margin-top:20px}.meta{margin-bottom:0}.row{height:58px}footer{margin-top:16px}}
+#status button{display:inline-flex;min-height:28px;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
+#compose svg{width:24px}
+@media(max-width:350px){h1{font-size:19px;gap:4px}h1 svg{width:28px}nav{gap:0}}
+.modes{display:flex;margin:0 auto 20px;width:fit-content;border-radius:28px;background:color-mix(in srgb,var(--ink) 6%,transparent);padding:3px}
+.modes button{min-width:88px;border-radius:22px;font-size:14px;color:var(--soft);min-height:38px}
+.modes [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
+main{margin-top:clamp(18px,calc(30svh - 186px),196px)}
+.pager,#copyDraft,#fresh,.sketching :is(.meta,#finish,#save,#export){display:none}
+.sketching .pager{display:flex;align-items:center;justify-content:space-between;color:var(--soft);font:italic 19px Georgia,serif;margin-bottom:22px}
+.pager button{font:28px Georgia}
+.pager button:disabled{opacity:.26}
+.sketching footer{justify-content:space-between}
+.sketching :is(#copyDraft,#fresh){display:flex}
+#copyDraft{color:var(--soft)}
+#fresh{border-radius:24px;padding:0 18px;background:var(--accent);color:var(--paper)}
+@media(max-width:650px){main{margin-top:clamp(14px,calc(10svh - 46px),55px)}.modes{margin-bottom:12px}.sketching .pager{margin-bottom:10px}}
+
+/* Daily readings */
+.reading :is(#compose,#library),.reading nav:before{display:none}
+.reading #art{opacity:.15}
+.reading main{margin-top:clamp(18px,4svh,50px);max-width:510px}
+#reader{padding-bottom:20px}
+#intro{text-align:center;max-width:330px;margin:9svh auto 6svh}
+#intro h2{font-size:31px}
+#intro p:last-of-type,#intro small,#notice{font-size:13px;color:var(--soft)}
+#intro label{display:inline-block;cursor:pointer;background:var(--accent);color:var(--paper);padding:14px 24px;border-radius:25px;margin:16px auto 4px}
+#intro:focus-within label{outline:2px solid var(--red);outline-offset:4px}
+#pack{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.calendar,.tools{display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
+.calendar button{font:28px Georgia}
+.calendar button:disabled{opacity:.2}
+.calendar h2{font:italic 22px Georgia;margin:0;color:var(--ink)}
+.tools{justify-content:center;gap:20px;font-size:13px}
+.tools [aria-pressed=true]{color:var(--accent);text-decoration:underline;text-underline-offset:6px}
+#verses article{position:relative;padding:clamp(24px,4svh,46px) 0 15px;border-top:1px solid var(--line)}
+#verses blockquote,.original{font:clamp(20px,4.8vw,25px)/1.55 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 19px}
+.byline{font:italic 18px Georgia,serif;color:var(--accent);padding-right:44px}
+.credit,details,.mark{color:var(--soft);font-size:13px;line-height:1.55}
+.credit{margin:4px 42px 0 0}
+.mark{right:-9px;float:right;position:relative;margin-top:-10px}
+.mark[aria-pressed=true] svg{fill:var(--red);color:var(--red)}
+summary{cursor:pointer;line-height:44px;width:fit-content}
+.original{font-size:18px;margin:10px 0}
+details a{color:var(--accent);text-underline-offset:3px}
+#notice{text-align:center;color:var(--red)}
+#notice:empty{display:none}
+#invitation input{width:100%;font-size:16px;border-bottom:1px solid var(--line);padding:12px 4px;text-align:center}
+#invitation input:focus{border-color:var(--accent)}
+#invitation button{margin:20px auto 6px;background:var(--accent);color:var(--paper);border-radius:25px;padding:0 24px}
+#intro summary{margin:auto}
+#intro small{display:block;margin-top:16px}
+</style></head>
+<body>
+<canvas id="art" aria-hidden="true"></canvas>
+<header><h1><svg viewBox="0 0 50 50" width="44" fill="currentColor"><path d="M38 10C17 -4 -1 23 12 37C25 52 49 34 40 17Q38 12 32 9Q49 16 43 33Q49 23 42 14C60 38 26 60 9 43C-12 21 14 -10 38 10M12 10Q22 0 36 7Q20 -2 12 10"/><circle cx="39" cy="38" r="5" fill="#b84c35"/></svg>Haiku Studio</h1>
+<nav><button id="compose" aria-label="New poem" title="New poem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12h10M12 7v10"/></svg></button><button id="library" aria-label="Library"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><span>Library</span></button><button id="theme" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2A9 9 0 1 0 20.8 14Z"/></svg></button></nav></header>
+<main>
+<div class="modes" role="group" aria-label="Studio mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button><button id="readMode" aria-pressed="false">Read</button></div>
+<div id="editor">
+<div class="pager"><button id="prev" aria-label="Previous sketch">‹</button><span id="position"></span><button id="next" aria-label="Next sketch">›</button></div>
+<div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="false" autocorrect="off"><button id="date">+ Add date</button></div>
+<section id="lines"></section>
+<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
+<div id="status" role="status"></div></div>
+<section id="reader" hidden aria-label="Daily readings">
+<div id="intro">
+<h2>Thirty days of poetry</h2>
+<p>Each morning brings two poems, one translated from Japanese and one written in English.</p>
+<form id="invitation">
+<input type="text" autocapitalize="off" spellcheck="false" autocorrect="off" id="inviteLink" aria-label="Private reading link" placeholder="Paste private reading link" autocomplete="off">
+<button>Open readings</button>
+</form>
+<details><summary>Use a collection file instead</summary>
+<label for="pack">Choose collection</label>
+<input id="pack" type="file" accept=".json,application/json">
+<p>Select Thirty-days.json from your files once. The poems stay on this device for offline reading.</p>
+</details>
+<small>For readers in the UK and US</small>
+</div>
+<div id="book" hidden>
+<div class="calendar"><button id="earlier" aria-label="Previous day">‹</button><h2 id="when" aria-live="polite"></h2><button id="later" aria-label="Next day">›</button></div>
+<div class="tools"><button id="today">Today</button><button id="stars">Favourites</button></div>
+<div id="verses"></div>
+</div>
+<p id="notice" role="status"></p>
+</section>
+<div id="offline" role="status"></div></main>
+<dialog></dialog><script src="english.js"></script><script src="count.js"></script><script>
+const $=id=>document.getElementById(id),targets=[5,7,5]
+const rows=targets.map((n,i)=>{
+ const r=document.createElement('div')
+ r.className='row'
+ r.innerHTML='<input placeholder="'+['First','Second','Third'][i]+' line" aria-label="Line '+(i+1)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button><b>0</b><i></i>'+n+'</button>'
+ $('lines').append(r)
+ const input=r.firstChild,button=r.lastChild
+ input.oninput=e=>{
+  rows[i].manual=null
+  changed()
+  if(i===2&&!e.isComposing)queueReflow()
+ }
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)rows[i+1]?.input.focus()}
+ return {input,button,manual:null}
+})
+function render(){
+ let valid=true
+ rows.forEach(({input,button,manual},i)=>{
+ const n=manual??count(input.value),t=targets[i]
+ button.firstChild.textContent=n
+ button.className=n===t?'ok':n>t?'over':''
+ button.title=n+' of '+t+' syllables. Adjust count'
+ button.setAttribute("aria-label","Line "+(i+1)+", "+button.title)
+ button.classList.toggle("manual",manual!=null)
+ if(n!==t||!/[\p{L}\p{N}]/u.test(input.value))valid=false
+ })
+ $('finish').disabled=!valid
+ requestAnimationFrame(fitLines)
+}
+const panel=document.querySelector('dialog'),statusLine=$('status'),prefix='haiku.studio.'
+let current={},dirty=false
+let sketching=false
+let studioWork=read('work')||{}
+const pad=read('sketchbook')||{pages:[{}],index:0}
+
+function remember(){
+ if(!sketching){
+  studioWork={poem:snapshot(),dirty}
+  return write('work',studioWork)
+ }
+ pad.pages[pad.index]=snapshot()
+ $('position').textContent='Sketch '+(pad.index+1)+' of '+pad.pages.length
+ $('prev').disabled=pad.index===0
+ $('next').disabled=pad.index===pad.pages.length-1
+ $('copyDraft').disabled=!hasText()
+ return write('sketchbook',pad)
+}
+function setMode(on){
+ sketching=on
+ document.body.classList.toggle('sketching',on)
+ $('studio').setAttribute('aria-pressed',String(!on))
+ $('sketch').setAttribute('aria-pressed',String(on))
+ $('compose').title=on?'New sketch':'New poem'
+ $('compose').setAttribute('aria-label',$('compose').title)
+ if(on)loadPoem(pad.pages[pad.index])
+ else loadPoem(studioWork.poem,studioWork.dirty)
+ write('sketchMode',on)
+}
+function turnPage(index){
+ pad.index=index
+ loadPoem(pad.pages[index])
+ rows[0].input.focus()
+}
+function newSketch(){
+ const end=pad.pages.length-1
+ if(pad.pages[end].lines?.some(line=>line.trim()))pad.pages.push({})
+ turnPage(pad.pages.length-1)
+}
+$('prev').onclick=()=>turnPage(pad.index-1)
+$('next').onclick=()=>turnPage(pad.index+1)
+$('fresh').onclick=newSketch
+$('sketch').onclick=()=>{if(!sketching)setMode(true);rows[0].input.focus()}
+$('studio').onclick=()=>{if(sketching)setMode(false)}
+$('copyDraft').onclick=()=>{
+ if(!hasText())return
+ const id=Date.now()+'-'+Math.random()
+ const draft={...snapshot(),id,done:false,updated:Date.now()}
+ if(write('poem.'+id,draft)){
+  $('copyDraft').disabled=true
+  statusLine.textContent='Draft copied to Library'
+ }
+}
+let reflowTimer,keepBreak=false
+const middle=rows[1].input,last=rows[2].input
+
+function queueReflow(){
+ clearTimeout(reflowTimer)
+ if(!keepBreak)reflowTimer=setTimeout(reflow,650)
+}
+last.onfocus=queueReflow
+last.oncompositionstart=()=>clearTimeout(reflowTimer)
+last.oncompositionend=queueReflow
+last.onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing)reflow()
+}
+
+function reflow(){
+ clearTimeout(reflowTimer)
+ if(keepBreak||panel.open||rows[1].manual!=null||rows[2].manual!=null)return
+ const before=middle.value,original=last.value
+ const excess=count(original)-targets[2],room=targets[1]-count(before)
+ if(excess<=0||room<excess)return
+
+ // Move the smallest whole-word prefix that brings the last line within five.
+ for(const gap of original.matchAll(/\s+/gu)){
+  const start=gap.index+gap[0].length
+  const moved=original.slice(0,gap.index).trim()
+  const beats=count(moved)
+  if(beats<excess)continue
+  const rest=original.slice(start)
+  if(beats>room||!count(rest))return
+  const caret=last.selectionStart
+  middle.value=[before.trimEnd(),moved].filter(Boolean).join(' ')
+  last.value=rest
+  last.setSelectionRange(Math.max(0,caret-start),Math.max(0,caret-start))
+  changed()
+  if(statusLine.textContent)return
+  const undo=document.createElement('button')
+  undo.textContent='Undo'
+  undo.onclick=()=>{
+   middle.value=before
+   last.value=original
+   changed()
+   keepBreak=true
+   last.focus()
+   last.setSelectionRange(caret,caret)
+  }
+  statusLine.append('Moved to line two · ',undo)
+  return
+ }
+}
+function read(key){
+ try{return JSON.parse(localStorage.getItem(prefix+key))}
+ catch{return null}
+}
+function write(key,data){
+ try{localStorage.setItem(prefix+key,JSON.stringify(data));return true}
+ catch{statusLine.textContent='Storage unavailable. Export a copy before leaving.';return false}
+}
+function snapshot(){
+ return {...current,title:$('heading').value,lines:rows.map(r=>r.input.value),counts:rows.map(r=>r.manual)}
+}
+function hasText(){
+ const p=snapshot()
+ return [p.title,...p.lines].some(s=>s.trim())
+}
+function changed(){
+ clearTimeout(reflowTimer)
+ keepBreak=false
+ dirty=true
+ statusLine.textContent=''
+ render()
+ remember()
+}
+function format(day){
+ return day?new Date(day+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
+}
+function setDate(day){
+ current.date=day
+ $('date').textContent=format(day)||'+ Add date'
+}
+function loadPoem(p={},edited=false){
+ clearTimeout(reflowTimer)
+ keepBreak=false
+ current={...p}
+ dirty=edited
+ $('heading').value=p.title||''
+ rows.forEach((r,i)=>{
+  r.input.value=p.lines?.[i]||''
+  r.manual=p.counts?.[i]??null
+ })
+ setDate(p.date)
+ statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'Completed':'Draft'):''
+ render()
+ remember()
+}
+function save(done){
+ render()
+ if(done&&$('finish').disabled)return false
+ if(!hasText()){statusLine.textContent='Write something first.';return false}
+ const poem={...snapshot(),id:current.id||Date.now()+'-'+Math.random(),done,updated:Date.now()}
+ if(!write('poem.'+poem.id,poem))return false
+ loadPoem(poem)
+ statusLine.textContent=done?'Completed · Saved in Library':'Draft saved in Library'
+ return true
+}
+$('save').onclick=()=>save(false)
+$('finish').onclick=()=>save(true)
+$('heading').oninput=changed
+function modal(title,html){
+ clearTimeout(reflowTimer)
+ panel.innerHTML='<button class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2>'+html
+ $('modalTitle').textContent=title
+ panel.setAttribute('aria-labelledby','modalTitle')
+ panel.firstChild.onclick=()=>panel.close()
+ if(!panel.open)panel.showModal()
+}
+panel.onclick=e=>{
+ const box=panel.getBoundingClientRect()
+ if(e.target===panel&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))panel.close()
+}
+rows.forEach((row,i)=>row.button.onclick=()=>{
+ const auto=count(row.input.value)
+ modal('Line '+(i+1)+' · '+targets[i]+' syllables','<p>Count the beats as you speak the line. Editing this line restores the automatic count.</p><div class="step"><button id="less" aria-label="Subtract one">−</button><output id="number"></output><button id="more" aria-label="Add one">+</button></div><div class="actions"><button id="reset">Automatic ('+auto+')</button><button id="apply">Apply</button></div>')
+ let n=row.manual??auto
+ function update(){ $('number').value=n;$('less').disabled=n<=1 }
+ update()
+ $('more').onclick=()=>{n++;update()}
+ $('less').onclick=()=>{n--;update()}
+ function correct(value){row.manual=value;panel.close();changed()}
+ $('reset').onclick=()=>correct(null)
+ $('apply').onclick=()=>correct(n===auto?null:n)
+})
+$('date').onclick=()=>{
+ modal('Poem date','<input type="date" id="day" aria-label="Poem date"><div class="actions"><button id="clear">Remove date</button><button id="apply">Apply</button></div>')
+ const now=new Date()
+ $('day').value=current.date||new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+ function apply(value){setDate(value);panel.close();changed()}
+ $('apply').onclick=()=>apply($('day').value)
+ $('clear').onclick=()=>apply('')
+}
+function switchTo(p){
+ if(sketching){
+  setMode(false)
+  if(p.id && p.id===current.id){panel.close();return}
+ }
+ function go(){panel.close();loadPoem(p);rows[0].input.focus()}
+ if(!dirty)return go()
+ modal('Save changes?','<p>Save your current work as a draft before switching?</p><div class="actions"><button id="discard">Discard changes</button><button id="keep">Save draft</button></div>')
+ $('discard').onclick=go
+ $('keep').onclick=()=>{if(save(false))go()}
+}
+$('compose').onclick=()=>sketching?newSketch():switchTo({})
+$('library').onclick=()=>{
+ modal('Library','<button id="new">＋ New poem</button><div id="items"></div>')
+ $('new').onclick=()=>switchTo({})
+ let poems
+ try{poems=Object.keys(localStorage).filter(k=>k.startsWith(prefix+'poem.')).map(k=>read(k.slice(prefix.length))).filter(Boolean).sort((a,b)=>b.updated-a.updated)}
+ catch{$('items').textContent='Unable to open local storage.';return}
+ if(!poems.length)$('items').textContent='Your saved drafts and completed poems will appear here.'
+ for(const p of poems){
+  const item=document.createElement('button')
+  const label=document.createElement('span'),detail=document.createElement('small')
+  label.textContent=p.title.trim()||p.lines.find(s=>s.trim())||'Untitled'
+  detail.textContent=[p.done?'Completed':'Draft',format(p.date)].filter(Boolean).join(' · ')
+  item.append(label,detail)
+  item.onclick=()=>p.id===current.id?panel.close():switchTo(p)
+  $('items').append(item)
+ }
+}
+function theme(dark){
+ document.body.classList.toggle('dark',dark)
+ document.querySelector('meta[name="theme-color"]').content=dark?'#1e2525':'#f8f5ec' 
+ $('theme').setAttribute('aria-label',dark?'Light mode':'Dark mode')
+ $('theme').firstChild.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>':'<path d="M20.8 14A9 9 0 0 1 10 3.2A9 9 0 1 0 20.8 14Z"/>'
+}
+$('theme').onclick=()=>{theme(!document.body.classList.contains('dark'));write('dark',document.body.classList.contains('dark'));redraw()}
+theme(read('dark')||false)
+setMode(read('sketchMode')===true)
+$('export').onclick=()=>{
+ if(!hasText()){statusLine.textContent='Write something to export first.';return}
+ const p=snapshot(),dark=document.body.classList.contains('dark')
+ modal('Export poem','<canvas id="print" aria-label="Image preview"></canvas><button class="option" id="png">Download image <small>PNG ↓</small></button><button class="option" id="txt">Download plain text <small>TXT ↓</small></button>')
+ const canvas=$('print')
+ landscape(canvas,1600,1800,dark,1,true)
+ const ctx=canvas.getContext('2d')
+ ctx.textAlign='center'
+ ctx.fillStyle=dark?'#eee9dc':'#272e2a'
+ ctx.font='italic 50px Georgia'
+ ctx.fillText(p.title,800,385,1320)
+ ctx.font='74px Georgia'
+ const longest=Math.max(...p.lines.map(s=>ctx.measureText(s).width))
+ ctx.font=74*Math.min(1,1350/longest)+'px Georgia'
+ p.lines.forEach((s,i)=>ctx.fillText(s,800,625+i*155,1350))
+ ctx.font='36px Georgia'
+ ctx.fillText(format(p.date),800,1125)
+ function download(blob,ext){
+  const a=document.createElement('a')
+  a.download=(p.title.trim()||'Haiku').replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,90)+'.'+ext
+  a.href=URL.createObjectURL(blob)
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ $('png').onclick=()=>canvas.toBlob(blob=>download(blob,'png'))
+ $('txt').onclick=()=>download(new Blob([[p.title,p.lines.join('\n'),format(p.date)].filter(Boolean).join('\n\n')],{type:'text/plain;charset=utf-8'}),'txt')
+}
+
+// Keep each verse on one line, with a readable minimum for phone keyboards.
+const ruler=document.createElement('canvas').getContext('2d')
+function fitLines(){
+ let size=32
+ for(const {input} of rows){
+  input.style.fontSize=''
+  const preferred=parseFloat(getComputedStyle(input).fontSize)
+  ruler.font=preferred+'px Georgia'
+  size=Math.min(size,preferred,preferred*(input.clientWidth-4)/Math.max(1,ruler.measureText(input.value).width))
+ }
+ for(const {input} of rows)input.style.fontSize=Math.max(16,Math.floor(size))+'px'
+}
+window.addEventListener('resize',fitLines)
+fitLines()
+</script><script>
+// A seeded landscape lets the paper and the print share the same scene.
+function landscape(canvas,w,h,dark,scale=1,print=false){
+ canvas.width=w*scale
+ canvas.height=h*scale
+ const ctx=canvas.getContext('2d')
+ ctx.scale(scale,scale)
+ let seed=183
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const ink=dark?'#a5b8ad':'#283e3d'
+ ctx.fillStyle=dark?'#1e2525':'#f8f5ec'
+ ctx.fillRect(0,0,w,h)
+ const depth=print?h*.29:Math.min(h*(w<880?.22:.33),Math.max(0,h-document.querySelector('footer').getBoundingClientRect().bottom-30)*(w<880?1:1.36))
+ if(depth>24){
+ ctx.save()
+ ctx.translate(0,h)
+ ctx.scale(w/1400,depth/300)
+ // Vermilion disc
+ ctx.save()
+ ctx.translate(212,-246)
+ ctx.scale(1400/w,300/depth)
+ ctx.beginPath()
+ ctx.arc(0,0,Math.min(depth*.139,w*.044),0,7)
+ ctx.fillStyle=dark?'#e6d8ad':'#c25b40'
+ ctx.globalAlpha=.86
+ ctx.fill()
+ ctx.restore()
+ function pine(x,y,size){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(size*.01*depth/300*1400/w,size*.01)
+  ctx.rotate(rand()*.14-.07)
+  ctx.fillStyle=ink
+  ctx.fillRect(-1,-98,2,104)
+  for(let i=0;i<78;i++){
+   const a=rand()*.84,b=(rand()-.5)*(4+42*a)
+   ctx.beginPath()
+   ctx.moveTo(0,-102+a*88)
+   ctx.lineTo(b,-98+a*88+Math.abs(b)*.6)
+   ctx.lineTo(b*.4,-95+a*88)
+   ctx.fill()
+  }
+  ctx.restore()
+ }
+ function ridge(points,opacity,rough,trees=0){
+  const line=[]
+  function edge(x,y,u,v,r){
+   if(u-x<1){line.push([x,y]);return}
+   const m=(x+u)/2,n=(y+v)/2+(rand()-.5)*r
+   edge(x,y,m,n,r*.65)
+   edge(m,n,u,v,r*.65)
+  }
+  for(let i=1;i<points.length;i++)edge(...points[i-1],...points[i],rough)
+  const low=Math.max(...points.map(p=>p[1]))
+  for(let j=0;j<9;j++){
+   ctx.globalAlpha=opacity/9
+   ctx.beginPath()
+   ctx.moveTo(points[0][0],low)
+   for(const [x,y] of line)ctx.lineTo(x,y+rand()*4+j*.75)
+   ctx.lineTo(points.at(-1)[0],low)
+   ctx.closePath()
+   const g=ctx.createLinearGradient(0,Math.min(...points.map(p=>p[1])),0,low)
+   g.addColorStop(0,ink);g.addColorStop(.56,ink+'ba');g.addColorStop(1,ink+'00')
+   ctx.fillStyle=g;ctx.fill()
+  }
+  if(trees)for(let i=0;i<line.length;i+=3){
+   const [x,y]=line[i]
+   ctx.globalAlpha=opacity*.56*rand()*Math.min(1,(low-y)/55)
+   pine(x,y+6,rand()**3*trees+4)
+  }
+ }
+ ridge([[0,-250],[120,-212],[210,-173],[305,-193],[425,-137],[542,-96],[655,-127],[815,-96],[980,-137],[1090,-120],[1290,-212],[1400,-198]],.13,43)
+ ridge([[0,-96],[0,-220],[85,-241],[172,-177],[260,-162],[352,-130],[470,-118],[615,-67],[740,-48]],.23,38,11)
+ ridge([[660,-38],[812,-68],[926,-110],[1020,-104],[1140,-155],[1250,-161],[1400,-232]],.24,35,14)
+ ridge([[0,-174],[85,-144],[131,-156],[236,-96],[320,-80],[505,-39]],.38,30,24)
+ ridge([[935,-8],[1100,-53],[1240,-84],[1330,-132],[1400,-145]],.46,24,33)
+ ridge([[0,-100],[70,-86],[145,-46],[251,-32],[390,23]],.85,24,55)
+ ridge([[1120,30],[1255,-24],[1400,-68]],.72,20,47)
+ ctx.fillStyle=ink
+ for(let i=0;i<220;i++){
+  ctx.globalAlpha=rand()*.1
+  ctx.fillRect(rand()*1400,-rand()*64,rand()*95,.7)
+ }
+ for(const [x,y,s] of [[1140,-243,1],[1171,-264,.71],[1119,-274,.55],[1085,-249,.65],[1160,-228,.45]]){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(rand()*.6-.3)
+  ctx.globalAlpha=.72
+  ctx.fill(new Path2D('M-11 -4 Q-3 -3 0 0 Q3 -6 12 -6 Q3 -4 0 3 Q-4 -2 -11 -4'))
+  ctx.restore()
+ }
+ ctx.restore()
+ }
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data
+ for(let i=0;i<data.length;i+=4){
+  const noise=(rand()-.5)*(dark?7:11)
+  data[i]+=noise;data[i+1]+=noise;data[i+2]+=noise
+ }
+ ctx.putImageData(pixels,0,0)
+}
+function redraw(){
+ landscape($('art'),innerWidth,innerHeight,document.body.classList.contains('dark'),Math.min(devicePixelRatio,1.5))
+}
+let timer
+window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(redraw,100)})
+redraw()
+</script><script>
+;(()=>{
+ // Only the exact reviewed UK/US file may enter the reader, including on restart.
+ const digest='57324fd9f65530a27e6beee0c2759e18b8052625ca056d2c248ac4e70805bab1'
+ const key=prefix+'readings.v1'
+ const saved=read('favourites')
+ const favourites=new Set(Array.isArray(saved)?saved:[])
+ const ms=86400000, anchor=Date.UTC(2026,11,14)/ms
+ const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+ function civilDay(){
+  const d=new Date()
+  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/ms
+ }
+ let now=civilDay(),day=now,showSaved=false,collection,alarm
+ function refresh(){
+  clearTimeout(alarm)
+  const next=civilDay()
+  if(next!==now){
+   day=day===now?next:Math.min(next,day)
+   now=next
+   if(!showSaved)paint()
+  }
+  const midnight=new Date()
+  midnight.setHours(24,0,0,0)
+  alarm=setTimeout(refresh,Math.max(100,midnight-Date.now()+50))
+ }
+ for(const event of ['pageshow','focus','visibilitychange'])window.addEventListener(event,refresh)
+ refresh()
+
+ $('readMode').onclick=()=>{
+  clearTimeout(reflowTimer)
+  $('editor').hidden=true
+  $('reader').hidden=false
+  document.body.classList.add('reading')
+  for(const id of ['studio','sketch','readMode'])$(id).setAttribute('aria-pressed',id==='readMode')
+  refresh()
+ }
+ for(const id of ['studio','sketch'])$(id).addEventListener('click',()=>{
+  if($('reader').hidden)return
+  $('reader').hidden=true
+  $('editor').hidden=false
+  document.body.classList.remove('reading')
+  $('readMode').setAttribute('aria-pressed',false)
+  $(id).setAttribute('aria-pressed',true)
+  requestAnimationFrame(()=>{fitLines();redraw()})
+ },true)
+
+ function add(parent,tag,text,cls){
+  const node=document.createElement(tag)
+  if(cls)node.className=cls
+  node.textContent=text
+  parent.append(node)
+  return node
+ }
+ function source(parent,url,label){
+  const a=add(parent,'a',label)
+  a.href=url
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+ }
+ function article(poem){
+  const el=add($('verses'),'article','')
+  const author=poem.author
+  const mark=add(el,'button','','mark')
+  mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'
+  function update(){
+   const on=favourites.has(poem.id)
+   mark.setAttribute('aria-pressed',on)
+   mark.setAttribute('aria-label','Favourite poem by '+author.name)
+  }
+  update()
+  mark.onclick=()=>{
+   const had=favourites.has(poem.id)
+   if(had)favourites.delete(poem.id)
+   else favourites.add(poem.id)
+   if(!write('favourites',[...favourites])){
+    if(had)favourites.add(poem.id)
+    else favourites.delete(poem.id)
+    $('notice').textContent='Could not save favourites on this device.'
+    return
+   }
+   update()
+   if(showSaved)el.remove()
+   if(!$('verses').childElementCount)paint()
+  }
+  if(poem.printedHeading)add(el,'small',poem.printedHeading)
+  add(el,'blockquote',poem.englishText)
+  add(el,'div',author.name,'byline')
+  if(poem.translator)add(el,'div','Translated by '+poem.translator.name,'credit')
+  const info=add(el,'details','')
+  add(info,'summary',poem.translator?'Japanese & source':'Source')
+  if(poem.translator){
+   if(poem.japaneseScript){
+    add(info,'p',poem.japaneseScript.text,'original').lang='ja'
+    source(info,poem.japaneseScript.sourceUrl,'Japanese text source')
+   }
+   add(info,'p',poem.originalText,'original').lang='ja-Latn'
+  }
+  add(info,'p',poem.literaryForm+' · '+author.name+' ('+author.birthYear+'–'+author.deathYear+')')
+  source(info,poem.sourceUrl,poem.publicationTitle+' ('+poem.publicationYear+'), '+poem.locator)
+  add(info,'p','Public domain text · UK and US')
+ }
+ function paint(){
+  if(!collection)return
+  const n=collection.pairs.length
+  const index=((day-anchor)%n+n)%n
+  const ids=showSaved?[...favourites].reverse():collection.pairs[index]
+  $('when').textContent=showSaved?'Favourites':dateLabel.format(day*ms)
+  $('earlier').disabled=showSaved
+  $('later').disabled=showSaved||day>=now
+  $('today').setAttribute('aria-pressed',!showSaved&&day===now)
+  $('stars').setAttribute('aria-pressed',showSaved)
+  $('verses').replaceChildren()
+  for(const id of ids){
+   const poem=collection.poems.find(p=>p.id===id)
+   if(poem)article(poem)
+  }
+  if(!$('verses').childElementCount)add($('verses'),'p','Tap the bookmark beside a poem to keep it here.')
+ }
+ $('earlier').onclick=()=>{day--;paint()}
+ $('later').onclick=()=>{if(day<now)day++;paint()}
+ $('today').onclick=()=>{day=now;showSaved=false;paint()}
+ $('stars').onclick=()=>{showSaved=!showSaved;paint()}
+
+ async function open(raw,persist){
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
+  if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==digest)throw Error()
+  collection=JSON.parse(raw)
+  $('notice').textContent=''
+  if(persist){
+   try{localStorage.setItem(key,raw)}
+   catch{$('notice').textContent='Storage unavailable. Choose the file again next time.'}
+  }
+  $('intro').hidden=true
+  $('book').hidden=false
+  paint()
+ }
+ function invalid(){$('notice').textContent='Please choose the original, unchanged Thirty-days.json file.'}
+ $('pack').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  e.target.value=''
+  try{
+   if(file.size>500000)throw Error()
+   await open(await file.text(),true)
+  }catch{invalid()}
+ }
+ async function unlock(fragment){
+  if(collection)return
+  if(!/^#read=[a-f0-9]{64}$/.test(fragment)){
+   $('notice').textContent='Paste the complete private reading link.'
+   return
+  }
+  $('notice').textContent='Opening today’s poems…'
+  try{
+   const bytes=Uint8Array.from(fragment.slice(6).match(/../g),x=>parseInt(x,16))
+   const secret=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+   const response=await fetch('./month.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
+   if(!response.ok)throw Error()
+   const data=new Uint8Array(await response.arrayBuffer())
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},secret,data.slice(12))
+   await open(new TextDecoder().decode(plain),true)
+  }catch{
+   $('notice').textContent='Could not open the readings. Check the link and reconnect if this is your first visit.'
+  }
+ }
+ $('invitation').onsubmit=e=>{
+  e.preventDefault()
+  const value=$('inviteLink').value.trim()
+  $('inviteLink').value=''
+  unlock(value.includes('#')?value.slice(value.indexOf('#')):'')
+ }
+ async function start(){
+  const fragment=location.hash
+  const invited=fragment.startsWith('#read=')
+  const landing=location.pathname.endsWith('/read.html')
+  if(invited||landing)$('readMode').click()
+  try{
+   const raw=localStorage.getItem(key)
+   if(raw)await open(raw,false)
+  }catch{invalid()}
+  if(invited)await unlock(fragment)
+  else if(landing&&!collection)$('notice').textContent='The private part of the link is missing. Copy the full link from the message and paste it above.'
+ }
+ window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#read=')){
+   $('readMode').click()
+   unlock(location.hash)
+  }
+ })
+ start()
+})()
+</script><script>
+async function prepareOffline(){
+ const label=document.getElementById('offline')
+ const show=text=>{label.textContent=text}
+ if(!window.isSecureContext||!('serviceWorker' in navigator)){
+  show('Offline setup needs HTTPS and a supported browser.')
+  return
+ }
+ try{
+  show('Preparing offline access…')
+  const worker=navigator.serviceWorker
+  // A previously installed worker can answer even with no network.
+  const existing=await worker.getRegistration('./')
+  if(!existing?.active)await worker.register('./sw.js',{scope:'./'})
+  const registration=await worker.ready
+  const channel=new MessageChannel()
+  channel.port1.onmessage=event=>{
+   show(event.data?'Ready offline':'Reconnect and reopen to finish offline setup.')
+   channel.port1.close()
+  }
+  registration.active.postMessage('check',[channel.port2])
+ }catch{
+  show('Offline setup incomplete. Reconnect and reopen.')
+ }
+}
+prepareOffline()
+</script></body></html>
