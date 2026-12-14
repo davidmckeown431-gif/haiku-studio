@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),targets=[5,7,5]
 const rows=targets.map((n,i)=>{
  const r=document.createElement('div')
  r.className='row'
- r.innerHTML='<input placeholder="'+['First','Second','Third'][i]+' line" aria-label="Line '+(i+1)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button><b>0</b><i></i>'+n+'</button>'
+ r.innerHTML='<input placeholder="'+['First','Second','Third'][i]+' line" aria-label="Line '+(i+1)+'" autocomplete="off" autocorrect="on" autocapitalize="off" spellcheck="true"><button><b>0</b><i></i>'+n+'</button>'
  $('lines').append(r)
  const input=r.firstChild,button=r.lastChild
  input.oninput=e=>{
