@@ -175,9 +175,10 @@ function switchTo(p){
  $('discard').onclick=go
  $('keep').onclick=()=>{if(save(false))go()}
 }
+$('compose').onclick=()=>switchTo({})
 $('library').onclick=()=>{
  modal('Library','<button id="new">＋ New poem</button><div id="items"></div>')
- $('new').onclick=()=>switchTo({})
+ $('new').onclick=$('compose').onclick
  let poems
  try{poems=Object.keys(localStorage).filter(k=>k.startsWith(prefix+'poem.')).map(k=>read(k.slice(prefix.length))).filter(Boolean).sort((a,b)=>b.updated-a.updated)}
  catch{$('items').textContent='Unable to open local storage.';return}

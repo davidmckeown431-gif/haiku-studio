@@ -59,3 +59,5 @@ main{padding-bottom:env(safe-area-inset-bottom)}
 #offline:empty{display:none}
 @media(max-height:540px){main{margin-top:20px}.meta{margin-bottom:0}.row{height:58px}footer{margin-top:16px}}
 #status button{display:inline-flex;min-height:28px;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
+#compose svg{width:24px}
+@media(max-width:350px){h1{font-size:19px;gap:4px}h1 svg{width:28px}nav{gap:0}}
