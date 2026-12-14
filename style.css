@@ -104,3 +104,8 @@ summary{cursor:pointer;line-height:44px;width:fit-content}
 details a{color:var(--accent);text-underline-offset:3px}
 #notice{text-align:center;color:var(--red)}
 #notice:empty{display:none}
+#invitation input{width:100%;font-size:16px;border-bottom:1px solid var(--line);padding:12px 4px;text-align:center}
+#invitation input:focus{border-color:var(--accent)}
+#invitation button{margin:20px auto 6px;background:var(--accent);color:var(--paper);border-radius:25px;padding:0 24px}
+#intro summary{margin:auto}
+#intro small{display:block;margin-top:16px}

@@ -23,9 +23,15 @@
 <div id="intro">
 <h2>Thirty days of poetry</h2>
 <p>Each morning brings two poems, one translated from Japanese and one written in English.</p>
+<form id="invitation">
+<input type="text" autocapitalize="off" spellcheck="false" autocorrect="off" id="inviteLink" aria-label="Private reading link" placeholder="Paste private reading link" autocomplete="off">
+<button>Open readings</button>
+</form>
+<details><summary>Use a collection file instead</summary>
 <label for="pack">Choose collection</label>
 <input id="pack" type="file" accept=".json,application/json">
 <p>Select Thirty-days.json from your files once. The poems stay on this device for offline reading.</p>
+</details>
 <small>For readers in the UK and US</small>
 </div>
 <div id="book" hidden>

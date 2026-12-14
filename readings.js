@@ -144,8 +144,46 @@
    await open(await file.text(),true)
   }catch{invalid()}
  }
- try{
-  const raw=localStorage.getItem(key)
-  if(raw)open(raw,false).catch(invalid)
- }catch{$('notice').textContent='Local storage unavailable.'}
+ async function unlock(fragment){
+  if(collection)return
+  if(!/^#read=[a-f0-9]{64}$/.test(fragment)){
+   $('notice').textContent='Paste the complete private reading link.'
+   return
+  }
+  $('notice').textContent='Opening today’s poems…'
+  try{
+   const bytes=Uint8Array.from(fragment.slice(6).match(/../g),x=>parseInt(x,16))
+   const secret=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+   const response=await fetch('./month.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
+   if(!response.ok)throw Error()
+   const data=new Uint8Array(await response.arrayBuffer())
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},secret,data.slice(12))
+   await open(new TextDecoder().decode(plain),true)
+  }catch{
+   $('notice').textContent='Could not open the readings. Check the link and reconnect if this is your first visit.'
+  }
+ }
+ $('invitation').onsubmit=e=>{
+  e.preventDefault()
+  const value=$('inviteLink').value.trim()
+  $('inviteLink').value=''
+  unlock(value.includes('#')?value.slice(value.indexOf('#')):'')
+ }
+ async function start(){
+  const fragment=location.hash
+  const invited=fragment.startsWith('#read=')
+  if(invited)$('readMode').click()
+  try{
+   const raw=localStorage.getItem(key)
+   if(raw)await open(raw,false)
+  }catch{invalid()}
+  if(invited)await unlock(fragment)
+ }
+ window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#read=')){
+   $('readMode').click()
+   unlock(location.hash)
+  }
+ })
+ start()
 })()

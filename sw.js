@@ -1,6 +1,6 @@
 const prefix='haiku-studio-shell-'
-const version=prefix+'5'
-const assets=['./','style.css','english.js','count.js','app.js','art.js','readings.js','offline.js',
+const version=prefix+'6'
+const assets=['./','month.bin','style.css','english.js','count.js','app.js','art.js','readings.js','offline.js',
  'app.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const urls=assets.map(path=>new URL(path,self.registration.scope).href)
 
@@ -21,6 +21,7 @@ self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return
  const url=new URL(event.request.url)
  url.search=''
+ url.hash=''
  if(url.href===self.registration.scope+'index.html')url.href=self.registration.scope
  if(!urls.includes(url.href))return
  event.respondWith((async()=>{
