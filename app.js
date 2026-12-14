@@ -5,7 +5,11 @@ const rows=targets.map((n,i)=>{
  r.innerHTML='<input placeholder="'+['First','Second','Third'][i]+' line" aria-label="Line '+(i+1)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button><b>0</b><i></i>'+n+'</button>'
  $('lines').append(r)
  const input=r.firstChild,button=r.lastChild
- input.oninput=()=>{rows[i].manual=null;changed()}
+ input.oninput=e=>{
+  rows[i].manual=null
+  changed()
+  if(i===2&&!e.isComposing)queueReflow()
+ }
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)rows[i+1]?.input.focus()}
  return {input,button,manual:null}
 })
@@ -25,6 +29,55 @@ function render(){
 }
 const panel=document.querySelector('dialog'),statusLine=$('status'),prefix='haiku.studio.'
 let current={},dirty=false
+let reflowTimer,keepBreak=false
+const middle=rows[1].input,last=rows[2].input
+
+function queueReflow(){
+ clearTimeout(reflowTimer)
+ if(!keepBreak)reflowTimer=setTimeout(reflow,650)
+}
+last.onfocus=queueReflow
+last.oncompositionstart=()=>clearTimeout(reflowTimer)
+last.oncompositionend=queueReflow
+last.onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing)reflow()
+}
+
+function reflow(){
+ clearTimeout(reflowTimer)
+ if(keepBreak||panel.open||rows[1].manual!=null||rows[2].manual!=null)return
+ const before=middle.value,original=last.value
+ const excess=count(original)-targets[2],room=targets[1]-count(before)
+ if(excess<=0||room<excess)return
+
+ // Move the smallest whole-word prefix that brings the last line within five.
+ for(const gap of original.matchAll(/\s+/gu)){
+  const start=gap.index+gap[0].length
+  const moved=original.slice(0,gap.index).trim()
+  const beats=count(moved)
+  if(beats<excess)continue
+  const rest=original.slice(start)
+  if(beats>room||!count(rest))return
+  const caret=last.selectionStart
+  middle.value=[before.trimEnd(),moved].filter(Boolean).join(' ')
+  last.value=rest
+  last.setSelectionRange(Math.max(0,caret-start),Math.max(0,caret-start))
+  changed()
+  if(statusLine.textContent)return
+  const undo=document.createElement('button')
+  undo.textContent='Undo'
+  undo.onclick=()=>{
+   middle.value=before
+   last.value=original
+   changed()
+   keepBreak=true
+   last.focus()
+   last.setSelectionRange(caret,caret)
+  }
+  statusLine.append('Moved to line two · ',undo)
+  return
+ }
+}
 function read(key){
  try{return JSON.parse(localStorage.getItem(prefix+key))}
  catch{return null}
@@ -41,6 +94,8 @@ function hasText(){
  return [p.title,...p.lines].some(s=>s.trim())
 }
 function changed(){
+ clearTimeout(reflowTimer)
+ keepBreak=false
  dirty=true
  statusLine.textContent=''
  render()
@@ -54,6 +109,8 @@ function setDate(day){
  $('date').textContent=format(day)||'+ Add date'
 }
 function loadPoem(p={},edited=false){
+ clearTimeout(reflowTimer)
+ keepBreak=false
  current={...p}
  dirty=edited
  $('heading').value=p.title||''
@@ -80,6 +137,7 @@ $('save').onclick=()=>save(false)
 $('finish').onclick=()=>save(true)
 $('heading').oninput=changed
 function modal(title,html){
+ clearTimeout(reflowTimer)
  panel.innerHTML='<button class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2>'+html
  $('modalTitle').textContent=title
  panel.setAttribute('aria-labelledby','modalTitle')

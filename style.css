@@ -58,3 +58,4 @@ main{padding-bottom:env(safe-area-inset-bottom)}
 #offline{font-size:12px;text-align:center;color:var(--soft);margin:4px auto 0;width:fit-content;background:var(--paper);border-radius:12px;padding:3px 9px}
 #offline:empty{display:none}
 @media(max-height:540px){main{margin-top:20px}.meta{margin-bottom:0}.row{height:58px}footer{margin-top:16px}}
+#status button{display:inline-flex;min-height:28px;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
