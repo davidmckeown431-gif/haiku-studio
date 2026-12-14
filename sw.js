@@ -1,5 +1,5 @@
 const prefix='haiku-studio-shell-'
-const version=prefix+'3'
+const version=prefix+'4'
 const assets=['./','style.css','english.js','count.js','app.js','art.js','offline.js',
  'app.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const urls=assets.map(path=>new URL(path,self.registration.scope).href)

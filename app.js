@@ -29,6 +29,57 @@ function render(){
 }
 const panel=document.querySelector('dialog'),statusLine=$('status'),prefix='haiku.studio.'
 let current={},dirty=false
+let sketching=false
+let studioWork=read('work')||{}
+const pad=read('sketchbook')||{pages:[{}],index:0}
+
+function remember(){
+ if(!sketching){
+  studioWork={poem:snapshot(),dirty}
+  return write('work',studioWork)
+ }
+ pad.pages[pad.index]=snapshot()
+ $('position').textContent='Sketch '+(pad.index+1)+' of '+pad.pages.length
+ $('prev').disabled=pad.index===0
+ $('next').disabled=pad.index===pad.pages.length-1
+ $('copyDraft').disabled=!hasText()
+ return write('sketchbook',pad)
+}
+function setMode(on){
+ sketching=on
+ document.body.classList.toggle('sketching',on)
+ $('studio').setAttribute('aria-pressed',String(!on))
+ $('sketch').setAttribute('aria-pressed',String(on))
+ $('compose').title=on?'New sketch':'New poem'
+ $('compose').setAttribute('aria-label',$('compose').title)
+ if(on)loadPoem(pad.pages[pad.index])
+ else loadPoem(studioWork.poem,studioWork.dirty)
+ write('sketchMode',on)
+}
+function turnPage(index){
+ pad.index=index
+ loadPoem(pad.pages[index])
+ rows[0].input.focus()
+}
+function newSketch(){
+ const end=pad.pages.length-1
+ if(pad.pages[end].lines?.some(line=>line.trim()))pad.pages.push({})
+ turnPage(pad.pages.length-1)
+}
+$('prev').onclick=()=>turnPage(pad.index-1)
+$('next').onclick=()=>turnPage(pad.index+1)
+$('fresh').onclick=newSketch
+$('sketch').onclick=()=>{if(!sketching)setMode(true);rows[0].input.focus()}
+$('studio').onclick=()=>{if(sketching)setMode(false)}
+$('copyDraft').onclick=()=>{
+ if(!hasText())return
+ const id=Date.now()+'-'+Math.random()
+ const draft={...snapshot(),id,done:false,updated:Date.now()}
+ if(write('poem.'+id,draft)){
+  $('copyDraft').disabled=true
+  statusLine.textContent='Draft copied to Library'
+ }
+}
 let reflowTimer,keepBreak=false
 const middle=rows[1].input,last=rows[2].input
 
@@ -99,7 +150,7 @@ function changed(){
  dirty=true
  statusLine.textContent=''
  render()
- write('work',{poem:snapshot(),dirty})
+ remember()
 }
 function format(day){
  return day?new Date(day+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
@@ -121,7 +172,7 @@ function loadPoem(p={},edited=false){
  setDate(p.date)
  statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'Completed':'Draft'):''
  render()
- write('work',{poem:current,dirty})
+ remember()
 }
 function save(done){
  render()
@@ -169,16 +220,20 @@ $('date').onclick=()=>{
  $('clear').onclick=()=>apply('')
 }
 function switchTo(p){
+ if(sketching){
+  setMode(false)
+  if(p.id && p.id===current.id){panel.close();return}
+ }
  function go(){panel.close();loadPoem(p);rows[0].input.focus()}
  if(!dirty)return go()
  modal('Save changes?','<p>Save your current work as a draft before switching?</p><div class="actions"><button id="discard">Discard changes</button><button id="keep">Save draft</button></div>')
  $('discard').onclick=go
  $('keep').onclick=()=>{if(save(false))go()}
 }
-$('compose').onclick=()=>switchTo({})
+$('compose').onclick=()=>sketching?newSketch():switchTo({})
 $('library').onclick=()=>{
  modal('Library','<button id="new">＋ New poem</button><div id="items"></div>')
- $('new').onclick=$('compose').onclick
+ $('new').onclick=()=>switchTo({})
  let poems
  try{poems=Object.keys(localStorage).filter(k=>k.startsWith(prefix+'poem.')).map(k=>read(k.slice(prefix.length))).filter(Boolean).sort((a,b)=>b.updated-a.updated)}
  catch{$('items').textContent='Unable to open local storage.';return}
@@ -201,8 +256,7 @@ function theme(dark){
 }
 $('theme').onclick=()=>{theme(!document.body.classList.contains('dark'));write('dark',document.body.classList.contains('dark'));redraw()}
 theme(read('dark')||false)
-const work=read('work')
-loadPoem(work?.poem,work?.dirty)
+setMode(read('sketchMode')===true)
 $('export').onclick=()=>{
  if(!hasText()){statusLine.textContent='Write something to export first.';return}
  const p=snapshot(),dark=document.body.classList.contains('dark')

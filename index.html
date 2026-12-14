@@ -11,8 +11,11 @@
 <canvas id="art" aria-hidden="true"></canvas>
 <header><h1><svg viewBox="0 0 50 50" width="44" fill="currentColor"><path d="M38 10C17 -4 -1 23 12 37C25 52 49 34 40 17Q38 12 32 9Q49 16 43 33Q49 23 42 14C60 38 26 60 9 43C-12 21 14 -10 38 10M12 10Q22 0 36 7Q20 -2 12 10"/><circle cx="39" cy="38" r="5" fill="#b84c35"/></svg>Haiku Studio</h1>
 <nav><button id="compose" aria-label="New poem" title="New poem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12h10M12 7v10"/></svg></button><button id="library" aria-label="Library"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><span>Library</span></button><button id="theme" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2A9 9 0 1 0 20.8 14Z"/></svg></button></nav></header>
-<main><div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="false" autocorrect="off"><button id="date">+ Add date</button></div>
+<main>
+<div class="modes" role="group" aria-label="Writing mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button></div>
+<div class="pager"><button id="prev" aria-label="Previous sketch">‹</button><span id="position"></span><button id="next" aria-label="Next sketch">›</button></div>
+<div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="false" autocorrect="off"><button id="date">+ Add date</button></div>
 <section id="lines"></section>
-<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button></footer>
+<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
 <div id="status" role="status"></div><div id="offline" role="status"></div></main>
 <dialog></dialog><script src="english.js"></script><script src="count.js"></script><script src="app.js"></script><script src="art.js"></script><script src="offline.js"></script></body></html>
