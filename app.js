@@ -24,11 +24,11 @@ function render(){
  button.classList.toggle("manual",manual!=null)
  if(n!==t||!/[\p{L}\p{N}]/u.test(input.value))valid=false
  })
- $('finish').disabled=!valid
+ $('finish').disabled=!valid||!!samePoem(snapshot(),completed)
  requestAnimationFrame(fitLines)
 }
 const panel=document.querySelector('dialog'),statusLine=$('status'),prefix='haiku.studio.'
-let current={},dirty=false
+let current={},dirty=false,completed=null
 let sketching=false
 let studioWork=read('work')||{}
 const pad=read('sketchbook')||{pages:[{}],index:0}
@@ -162,7 +162,12 @@ function setDate(day){
 function loadPoem(p={},edited=false){
  clearTimeout(reflowTimer)
  keepBreak=false
- current={...p}
+ // Keep the revision list out of the per-keystroke recovery copy.
+ const record=sketching?null:p.history?p:p.id?read('poem.'+p.id):null
+ completed=record?.done?record:null
+ if(p.hasDraft)p={...p.history[0],id:p.id}
+ const {history,hasDraft,...fields}=p
+ current=fields
  dirty=edited
  $('heading').value=p.title||''
  rows.forEach((r,i)=>{
@@ -170,22 +175,96 @@ function loadPoem(p={},edited=false){
   r.manual=p.counts?.[i]??null
  })
  setDate(p.date)
- statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'Completed':'Draft'):''
+ statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'':'Draft'):''
  render()
- remember()
+ showDrafts(record)
+ return remember()
+}
+function appendVerse(entry,draft){
+  if(draft.title){
+   const title=document.createElement('h3')
+   title.textContent=draft.title
+   entry.append(title)
+  }
+  const lines=document.createElement('p')
+  lines.textContent=draft.lines.join('\n')
+  entry.append(lines)
+  if(draft.date){
+   const date=document.createElement('small')
+   date.textContent=format(draft.date)
+   entry.append(date)
+  }
+}
+function showDrafts(poem){
+ $('completed').hidden=!completed
+ $('finalText').replaceChildren()
+ if(completed)appendVerse($('finalText'),completed)
+ $('finish').textContent=completed?'Replace poem':'Complete'
+ $('save').textContent=completed?'Save draft':'Save'
+ $('export').setAttribute('aria-label',completed?'Export draft':'Export poem')
+ $('export').title=$('export').getAttribute('aria-label')
+ const versions=$('versions')
+ versions.replaceChildren()
+ const drafts=poem?.history?.slice()||[]
+ if(poem&&!poem.done)drafts.unshift(poem)
+ $('history').hidden=!drafts.length
+ for(const draft of drafts){
+  const entry=document.createElement('article')
+  const stamp=document.createElement('time')
+  const when=new Date(draft.updated)
+  stamp.dateTime=when.toISOString()
+  stamp.textContent=(draft.done?'Completed · ':'')+when.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'medium'})
+  entry.append(stamp)
+  appendVerse(entry,draft)
+  const use=document.createElement('button')
+  use.textContent='Edit a copy'
+  use.onclick=()=>{
+   if(dirty&&hasText()&&!save(false))return
+   loadPoem({...draft,id:current.id,done:false},true)
+   rows[0].input.focus()
+   $('editor').scrollIntoView()
+  }
+  entry.append(use)
+  versions.append(entry)
+ }
+}
+function samePoem(a,b){
+ return a&&b&&a.title===b.title&&(a.date||'')===(b.date||'')&&
+  a.lines.every((line,i)=>line===b.lines[i]&&(a.counts?.[i]??null)===(b.counts?.[i]??null))
 }
 function save(done){
  render()
  if(done&&$('finish').disabled)return false
  if(!hasText()){statusLine.textContent='Write something first.';return false}
- const poem={...snapshot(),id:current.id||Date.now()+'-'+Math.random(),done,updated:Date.now()}
+ const fields=snapshot()
+ const previous=current.id?read('poem.'+current.id):null
+ const {history=[],hasDraft,...lastSaved}=previous||{}
+ const latest=hasDraft?history[0]:previous
+ if(samePoem(fields,latest)&&(!done||latest.done)){
+  if(loadPoem(previous))statusLine.textContent='Already saved'
+  return true
+ }
+ const updated=Date.now()
+ let poem
+ if(previous?.done&&!done){
+  // Keep the Library entry and its completion time intact.
+  history.unshift({...fields,done:false,updated})
+  poem={...previous,history,hasDraft:true}
+ }else{
+  if(previous&&!samePoem(previous,history[0]))history.unshift(lastSaved)
+  poem={...fields,id:current.id||updated+'-'+Math.random(),done,updated,history}
+ }
  if(!write('poem.'+poem.id,poem))return false
- loadPoem(poem)
- statusLine.textContent=done?'Completed · Saved in Library':'Draft saved in Library'
+ if(loadPoem(poem))statusLine.textContent=done?'Completed · Saved in Library':'Draft saved'
  return true
 }
 $('save').onclick=()=>save(false)
-$('finish').onclick=()=>save(true)
+$('finish').onclick=()=>{
+ if(!completed)return save(true)
+ modal('Replace completed poem?', '<p>Your current poem will stay in Saved drafts.</p><div class="actions"><button id="cancel">Cancel</button><button id="replace">Replace poem</button></div>')
+ $('cancel').onclick=()=>panel.close()
+ $('replace').onclick=()=>{panel.close();save(true)}
+}
 $('heading').oninput=changed
 function modal(title,html){
  clearTimeout(reflowTimer)
@@ -259,7 +338,11 @@ theme(read('dark')||false)
 setMode(read('sketchMode')===true)
 $('export').onclick=()=>{
  if(!hasText()){statusLine.textContent='Write something to export first.';return}
- const p=snapshot(),dark=document.body.classList.contains('dark')
+ exportVerse(snapshot())
+}
+$('exportFinal').onclick=()=>exportVerse(completed)
+function exportVerse(p){
+ const dark=document.body.classList.contains('dark')
  modal('Export poem','<canvas id="print" aria-label="Image preview"></canvas><button class="option" id="png">Download image <small>PNG ↓</small></button><button class="option" id="txt">Download plain text <small>TXT ↓</small></button>')
  const canvas=$('print')
  landscape(canvas,1600,1800,dark,1,true)

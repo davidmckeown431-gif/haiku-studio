@@ -116,6 +116,23 @@ details a{color:var(--accent);text-underline-offset:3px}
 #invitation button{margin:20px auto 6px;background:var(--accent);color:var(--paper);border-radius:25px;padding:0 24px}
 #intro summary{margin:auto}
 #intro small{display:block;margin-top:16px}
+
+#history{margin:24px 0 36px;padding:20px clamp(16px,4vw,28px) 0;background:var(--paper);border-radius:16px}
+#history h2{font:normal 22px Georgia,serif;margin:0 0 14px;color:var(--accent)}
+#history article{padding:20px 0 24px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#history time,:is(#history,#completed) small{display:block;color:var(--soft);font-size:13px}
+:is(#history,#completed) h3{font:italic 18px Georgia,serif;color:var(--accent);margin:14px 0 0}
+:is(#history,#completed) p{font:clamp(18px,4.8vw,23px)/1.55 Georgia,serif;white-space:pre-wrap;margin:10px 0 0}
+:is(#history,#completed) small{margin-top:10px}
+
+.finalBar{display:flex;align-items:center;justify-content:space-between}
+#completed h2{font:normal 15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--accent);margin:0}
+#finalText{overflow-wrap:anywhere;padding-bottom:24px;border-bottom:1px solid var(--line);margin-bottom:22px}
+#finalText p{font-size:clamp(21px,5.6vw,30px)}
+#exportFinal,#versions button{font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+#completed:not([hidden])~footer #save{background:var(--accent);color:var(--paper)}
+#completed:not([hidden])~footer #finish{background:none;color:var(--accent);border-color:var(--line)}
+@media(max-width:390px){#completed:not([hidden])~footer :is(#save,#finish){padding:0 10px;font-size:14px}}
 </style></head>
 <body>
 <canvas id="art" aria-hidden="true"></canvas>
@@ -124,11 +141,20 @@ details a{color:var(--accent);text-underline-offset:3px}
 <main>
 <div class="modes" role="group" aria-label="Studio mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button><button id="readMode" aria-pressed="false">Read</button></div>
 <div id="editor">
+<section id="completed" aria-label="Completed poem" hidden>
+<div class="finalBar"><h2>Completed poem</h2><button id="exportFinal">Export poem</button></div>
+<div id="finalText"></div>
+<h2>Working draft</h2>
+</section>
 <div class="pager"><button id="prev" aria-label="Previous sketch">‹</button><span id="position"></span><button id="next" aria-label="Next sketch">›</button></div>
 <div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="true" autocorrect="on"><button id="date">+ Add date</button></div>
 <section id="lines"></section>
-<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
-<div id="status" role="status"></div></div>
+<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
+<div id="status" role="status"></div>
+<section id="history" aria-labelledby="historyTitle" hidden>
+<h2 id="historyTitle">Saved drafts</h2>
+<div id="versions"></div>
+</section></div>
 <section id="reader" hidden aria-label="Daily readings">
 <div id="intro">
 <h2>Thirty days of poetry</h2>
@@ -179,11 +205,11 @@ function render(){
  button.classList.toggle("manual",manual!=null)
  if(n!==t||!/[\p{L}\p{N}]/u.test(input.value))valid=false
  })
- $('finish').disabled=!valid
+ $('finish').disabled=!valid||!!samePoem(snapshot(),completed)
  requestAnimationFrame(fitLines)
 }
 const panel=document.querySelector('dialog'),statusLine=$('status'),prefix='haiku.studio.'
-let current={},dirty=false
+let current={},dirty=false,completed=null
 let sketching=false
 let studioWork=read('work')||{}
 const pad=read('sketchbook')||{pages:[{}],index:0}
@@ -317,7 +343,12 @@ function setDate(day){
 function loadPoem(p={},edited=false){
  clearTimeout(reflowTimer)
  keepBreak=false
- current={...p}
+ // Keep the revision list out of the per-keystroke recovery copy.
+ const record=sketching?null:p.history?p:p.id?read('poem.'+p.id):null
+ completed=record?.done?record:null
+ if(p.hasDraft)p={...p.history[0],id:p.id}
+ const {history,hasDraft,...fields}=p
+ current=fields
  dirty=edited
  $('heading').value=p.title||''
  rows.forEach((r,i)=>{
@@ -325,22 +356,96 @@ function loadPoem(p={},edited=false){
   r.manual=p.counts?.[i]??null
  })
  setDate(p.date)
- statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'Completed':'Draft'):''
+ statusLine.textContent=edited?'Unsaved changes':p.id?(p.done?'':'Draft'):''
  render()
- remember()
+ showDrafts(record)
+ return remember()
+}
+function appendVerse(entry,draft){
+  if(draft.title){
+   const title=document.createElement('h3')
+   title.textContent=draft.title
+   entry.append(title)
+  }
+  const lines=document.createElement('p')
+  lines.textContent=draft.lines.join('\n')
+  entry.append(lines)
+  if(draft.date){
+   const date=document.createElement('small')
+   date.textContent=format(draft.date)
+   entry.append(date)
+  }
+}
+function showDrafts(poem){
+ $('completed').hidden=!completed
+ $('finalText').replaceChildren()
+ if(completed)appendVerse($('finalText'),completed)
+ $('finish').textContent=completed?'Replace poem':'Complete'
+ $('save').textContent=completed?'Save draft':'Save'
+ $('export').setAttribute('aria-label',completed?'Export draft':'Export poem')
+ $('export').title=$('export').getAttribute('aria-label')
+ const versions=$('versions')
+ versions.replaceChildren()
+ const drafts=poem?.history?.slice()||[]
+ if(poem&&!poem.done)drafts.unshift(poem)
+ $('history').hidden=!drafts.length
+ for(const draft of drafts){
+  const entry=document.createElement('article')
+  const stamp=document.createElement('time')
+  const when=new Date(draft.updated)
+  stamp.dateTime=when.toISOString()
+  stamp.textContent=(draft.done?'Completed · ':'')+when.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'medium'})
+  entry.append(stamp)
+  appendVerse(entry,draft)
+  const use=document.createElement('button')
+  use.textContent='Edit a copy'
+  use.onclick=()=>{
+   if(dirty&&hasText()&&!save(false))return
+   loadPoem({...draft,id:current.id,done:false},true)
+   rows[0].input.focus()
+   $('editor').scrollIntoView()
+  }
+  entry.append(use)
+  versions.append(entry)
+ }
+}
+function samePoem(a,b){
+ return a&&b&&a.title===b.title&&(a.date||'')===(b.date||'')&&
+  a.lines.every((line,i)=>line===b.lines[i]&&(a.counts?.[i]??null)===(b.counts?.[i]??null))
 }
 function save(done){
  render()
  if(done&&$('finish').disabled)return false
  if(!hasText()){statusLine.textContent='Write something first.';return false}
- const poem={...snapshot(),id:current.id||Date.now()+'-'+Math.random(),done,updated:Date.now()}
+ const fields=snapshot()
+ const previous=current.id?read('poem.'+current.id):null
+ const {history=[],hasDraft,...lastSaved}=previous||{}
+ const latest=hasDraft?history[0]:previous
+ if(samePoem(fields,latest)&&(!done||latest.done)){
+  if(loadPoem(previous))statusLine.textContent='Already saved'
+  return true
+ }
+ const updated=Date.now()
+ let poem
+ if(previous?.done&&!done){
+  // Keep the Library entry and its completion time intact.
+  history.unshift({...fields,done:false,updated})
+  poem={...previous,history,hasDraft:true}
+ }else{
+  if(previous&&!samePoem(previous,history[0]))history.unshift(lastSaved)
+  poem={...fields,id:current.id||updated+'-'+Math.random(),done,updated,history}
+ }
  if(!write('poem.'+poem.id,poem))return false
- loadPoem(poem)
- statusLine.textContent=done?'Completed · Saved in Library':'Draft saved in Library'
+ if(loadPoem(poem))statusLine.textContent=done?'Completed · Saved in Library':'Draft saved'
  return true
 }
 $('save').onclick=()=>save(false)
-$('finish').onclick=()=>save(true)
+$('finish').onclick=()=>{
+ if(!completed)return save(true)
+ modal('Replace completed poem?', '<p>Your current poem will stay in Saved drafts.</p><div class="actions"><button id="cancel">Cancel</button><button id="replace">Replace poem</button></div>')
+ $('cancel').onclick=()=>panel.close()
+ $('replace').onclick=()=>{panel.close();save(true)}
+}
 $('heading').oninput=changed
 function modal(title,html){
  clearTimeout(reflowTimer)
@@ -414,7 +519,11 @@ theme(read('dark')||false)
 setMode(read('sketchMode')===true)
 $('export').onclick=()=>{
  if(!hasText()){statusLine.textContent='Write something to export first.';return}
- const p=snapshot(),dark=document.body.classList.contains('dark')
+ exportVerse(snapshot())
+}
+$('exportFinal').onclick=()=>exportVerse(completed)
+function exportVerse(p){
+ const dark=document.body.classList.contains('dark')
  modal('Export poem','<canvas id="print" aria-label="Image preview"></canvas><button class="option" id="png">Download image <small>PNG ↓</small></button><button class="option" id="txt">Download plain text <small>TXT ↓</small></button>')
  const canvas=$('print')
  landscape(canvas,1600,1800,dark,1,true)

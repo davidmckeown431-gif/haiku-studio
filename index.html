@@ -14,11 +14,20 @@
 <main>
 <div class="modes" role="group" aria-label="Studio mode"><button id="studio" aria-pressed="true">Poem</button><button id="sketch" aria-pressed="false">Sketch</button><button id="readMode" aria-pressed="false">Read</button></div>
 <div id="editor">
+<section id="completed" aria-label="Completed poem" hidden>
+<div class="finalBar"><h2>Completed poem</h2><button id="exportFinal">Export poem</button></div>
+<div id="finalText"></div>
+<h2>Working draft</h2>
+</section>
 <div class="pager"><button id="prev" aria-label="Previous sketch">‹</button><span id="position"></span><button id="next" aria-label="Next sketch">›</button></div>
 <div class="meta"><input id="heading" placeholder="Untitled" aria-label="Optional title" autocomplete="off" spellcheck="true" autocorrect="on"><button id="date">+ Add date</button></div>
 <section id="lines"></section>
-<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save draft</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
-<div id="status" role="status"></div></div>
+<footer><button id="export" aria-label="Export poem" title="Export poem"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19"/></svg></button><button id="save">Save</button><button id="finish" disabled>Complete</button><button id="copyDraft">Keep as draft</button><button id="fresh">＋ New sketch</button></footer>
+<div id="status" role="status"></div>
+<section id="history" aria-labelledby="historyTitle" hidden>
+<h2 id="historyTitle">Saved drafts</h2>
+<div id="versions"></div>
+</section></div>
 <section id="reader" hidden aria-label="Daily readings">
 <div id="intro">
 <h2>Thirty days of poetry</h2>
